@@ -15,8 +15,10 @@ HOMEPAGE="https://store.steampowered.com"
 # python <<EOF | sort
 # import requests, vdf
 # platform = "steamrt64"
-# req = requests.get(f"https://client-update.steamstatic.com/steam_client_publicbeta_{platform}")
-# for k, v in vdf.loads(req.text)[platform].items():
+# req = requests.get(f"https://client-update.steamstatic.com/steam_client_{platform}")
+# data = vdf.loads(req.text)[platform]
+# print(data["version"])
+# for k, v in data.items():
 # 	if (
 # 		isinstance(v, dict) and
 # 		k[-10:] == f"_{platform}" and
@@ -26,11 +28,11 @@ HOMEPAGE="https://store.steampowered.com"
 # EOF
 
 SRC_URI="
-	https://client-update.steamstatic.com/bins_sdk_steamrt64.zip.c82ce39cc507aa05036b8b3adf3faa71601677b7
-	https://client-update.steamstatic.com/bins_steamrt64.zip.4f2d8fa70ba6a6c8702662b8e07e183a74715dc7
-	https://client-update.steamstatic.com/runtime_steamrt_steamrt64.zip.50a00038c668b880bcfd470ffbb805df2f3521a7
-	https://client-update.steamstatic.com/steam_steamrt64.zip.4475e8d914f6ccc1a9f8a065a41f5b1e8f943c75
-	https://client-update.steamstatic.com/steam_steamrt_steamrt64.zip.78baaa4354cedff63d38b4eae692c140196afe7f
+	https://client-update.steamstatic.com/bins_sdk_steamrt64.zip.46027cf264e6dc417a157b4affee30d5bc6b84f4
+	https://client-update.steamstatic.com/bins_steamrt64.zip.3b7aed410e7a931e7accc9df1f7500be0c6d82f8
+	https://client-update.steamstatic.com/runtime_steamrt_steamrt64.zip.8f4c4b537a0fa36841922b113d6d3ba93935d276
+	https://client-update.steamstatic.com/steam_steamrt64.zip.8ea5134e47f09fa0112c21f401feed6c8c56f576
+	https://client-update.steamstatic.com/steam_steamrt_steamrt64.zip.77d2f4ba16eb3e03e900484d817ad0754f628193
 	https://repo.steampowered.com/steam/archive/stable/steam_${PV%_p*}.tar.gz
 "
 S="${WORKDIR}/${PN}"
@@ -38,7 +40,7 @@ S="${WORKDIR}/${PN}"
 LICENSE="ValveSteamLicense MIT"
 SLOT="0"
 KEYWORDS="~amd64"
-IUSE="+desktop-portal +dialogs +joystick +pulseaudio steamvr trayicon +udev udisks video_cards_nvidia +vulkan wayland"
+IUSE="+desktop-portal +joystick +pulseaudio steamvr trayicon +udev udisks video_cards_nvidia +vulkan wayland"
 RESTRICT="bindist mirror test"
 
 BDEPEND="
@@ -63,7 +65,10 @@ RDEPEND="
 
 	joystick? (
 		udev? ( games-util/game-device-udev-rules )
-		wayland? ( >=x11-base/xwayland-23.2.1[libei(+)] )
+		wayland? ( || (
+			x11-libs/extest
+			>=x11-base/xwayland-23.2.1[libei(+)]
+		) )
 	)
 
 	media-libs/libglvnd[abi_x86_32,X]
@@ -120,7 +125,7 @@ src_prepare() {
 	cd bootstrap || die
 
 	# Reduce the size of the new bootstrap tarball.
-	rm -r linux32/ ubuntu12_32/ ubuntu12_64/{fossilize_replay,steamwebhelper,streaming_client} || die
+	rm -r linux32/ ubuntu12_32/ ubuntu12_64/{fossilize_replay,streaming_client} || die
 
 	# Some of Valve's zip files lack executable bits.
 	scanelf -Rqi . | cut -d" " -f3 | xargs chmod a+x || die
@@ -167,12 +172,6 @@ pkg_postinst() {
 		ewarn "You have disabled desktop-portal, which is not supported. An"
 		ewarn "xdg-desktop-portal backend is needed for file pickers and other desktop"
 		ewarn "components to work, e.g. adding a non-Steam game or new library folder."
-		echo
-	fi
-
-	if ! has_version "gnome-extra/zenity"; then
-		ewarn "Valve does not provide a xterm fallback for all calls of zenity."
-		ewarn "Please install gnome-extra/zenity for full support."
 		echo
 	fi
 }

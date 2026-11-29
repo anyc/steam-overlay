@@ -7,16 +7,8 @@ unset STEAM_RUNTIME
 # Gentoo's lsb-release doesn't set this.
 export DISTRIB_RELEASE="@@PVR@@"
 
-# Force the 64-bit client.
-export STEAM_FORCE_CLIENT="steamrt64"
-
-steam="${XDG_DATA_HOME:-${HOME}/.local/share}/Steam"
-beta="${steam}/package/beta"
-
-# The 64-bit client currently requires opting into the beta.
-[[ -s ${beta} ]] || install -D -m0600 /dev/stdin "${beta}" <<< publicbeta
-
-# Older installations don't check STEAM_FORCE_CLIENT.
-touch "${steam}/.steam-enable-steamrt64-client"
+# Preload the extest library when running in a Wayland session.
+[[ ${XDG_SESSION_TYPE} == wayland && -f /usr/lib64/libextest.so ]] &&
+	export LD_PRELOAD+="${LD_PRELOAD+:}/usr/lib64/libextest.so"
 
 . "${0%/*}"/../lib/steam/bin_steam.sh
